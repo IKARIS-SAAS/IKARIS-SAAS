@@ -1,0 +1,76 @@
+# Render Blueprint de IKARIS-SAAS (Render > New > Blueprint > selecciona el repo).
+# Crea la API (Node) y el frontend (sitio estático). Los valores con
+# "sync: false" se piden al crear el Blueprint; nunca se guardan en Git.
+services:
+  - type: web
+    name: ikaris-api
+    runtime: node
+    plan: free            # cámbialo a "starter" para evitar que se duerma
+    region: oregon
+    buildCommand: npm ci
+    startCommand: npm start -w @ikaris/api
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false       # ej. https://ikaris-web.onrender.com
+      - key: APP_URL
+        sync: false       # ej. https://ikaris-web.onrender.com
+      - key: CREDENTIALS_KEY
+        sync: false       # llave para las contraseñas visibles de Dirección (openssl rand -base64 32). No la cambies después.
+      - key: VAPID_PUBLIC_KEY
+        sync: false       # opcional: push (npx web-push generate-vapid-keys)
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false       # ej. mailto:tu@correo.com
+
+  - type: web
+    name: ikaris-web
+    runtime: static
+    buildCommand: npm ci && npm run build -w @ikaris/web
+    staticPublishPath: apps/web/dist
+    buildFilter:
+      paths:
+        - apps/web/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_API_URL
+        sync: false       # ej. https://ikaris-api.onrender.com

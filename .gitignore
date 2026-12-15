@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+supabase/.temp/
+supabase/.branches/
+
+# Respaldos de los instaladores
+.respaldo*/
+respaldo-*/
+
+# Paquetes comprimidos
+*.zip

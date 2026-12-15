@@ -1,0 +1,81 @@
+/* Un grid con columnas explícitas evita que w-full de CustomSelect aplaste el mes. */
+.ikaris-picker .ikaris-date-header {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 78px 32px;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-line);
+}
+.ikaris-picker .ikaris-date-prev,
+.ikaris-picker .ikaris-date-next {
+  width: 32px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+  color: var(--color-ink-muted);
+}
+.ikaris-picker .ikaris-date-month,
+.ikaris-picker .ikaris-date-year {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  gap: 6px;
+  padding-inline: 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--color-brand-50);
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-brand-800);
+}
+.ikaris-picker .ikaris-date-month { text-transform: capitalize; }
+.ikaris-picker .ikaris-date-year { font-variant-numeric: tabular-nums; }
+.ikaris-picker .ikaris-date-month:hover,
+.ikaris-picker .ikaris-date-year:hover {
+  border-color: var(--color-brand-200);
+  background: var(--color-brand-100);
+}
+.ikaris-picker .rdp-months { width: 100%; max-width: none; }
+.ikaris-picker .rdp-month { width: 100%; }
+.ikaris-picker .rdp-month_grid { width: 100%; table-layout: fixed; }
+.ikaris-picker .rdp-day_button { margin-inline: auto; }
+@media (max-width: 359px) {
+  .ikaris-picker .ikaris-date-header {
+    grid-template-columns: minmax(0, 1fr) 84px;
+    row-gap: 8px;
+  }
+  .ikaris-picker .ikaris-date-month { grid-column: 1; grid-row: 1; }
+  .ikaris-picker .ikaris-date-year { grid-column: 2; grid-row: 1; }
+  .ikaris-picker .ikaris-date-prev { grid-column: 1; grid-row: 2; justify-self: start; }
+  .ikaris-picker .ikaris-date-next { grid-column: 2; grid-row: 2; justify-self: end; }
+}
+
+.ikaris-picker .rdp-root {
+  --rdp-accent-color: var(--color-brand-600);
+  --rdp-accent-background-color: var(--color-brand-50);
+  --rdp-day-height: 38px;
+  --rdp-day-width: 38px;
+  --rdp-day_button-height: 36px;
+  --rdp-day_button-width: 36px;
+  --rdp-day_button-border-radius: 11px;
+  --rdp-selected-border: 0;
+  margin-inline: auto;
+  width: 100%;
+  font: inherit;
+}
+.ikaris-picker .rdp-weekday { color: var(--color-ink-muted); font-size: 0.75rem; font-weight: 500; }
+.ikaris-picker .rdp-day_button { font-size: 0.875rem; transition: background-color 120ms; }
+.ikaris-picker .rdp-day_button:hover { background: var(--color-brand-50); }
+.ikaris-picker .rdp-selected .rdp-day_button {
+  background: linear-gradient(135deg, var(--color-brand-600), var(--color-iris-violet));
+  color: white;
+  box-shadow: 0 4px 12px rgb(90 92 246 / 0.22);
+}
+.ikaris-picker .rdp-today:not(.rdp-selected) .rdp-day_button { box-shadow: inset 0 0 0 1px var(--color-brand-300); }
+@keyframes ikaris-picker-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes ikaris-picker-out { from { opacity: 1; } to { opacity: 0; } }
+.ikaris-picker[data-state='open'] { animation: ikaris-picker-in 140ms ease-out; }
+.ikaris-picker[data-state='closed'] { animation: ikaris-picker-out 100ms ease-in; }

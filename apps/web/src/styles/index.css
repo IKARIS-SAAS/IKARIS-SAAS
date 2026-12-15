@@ -1,0 +1,164 @@
+@import 'tailwindcss';
+
+/* =====================================================================
+   IKARIS-SAAS · Sistema de diseño (tokens)
+   Azul + violeta como color de marca; degradado "tornasol"
+   (cian → azul → violeta → lavanda) reservado para gráficas y acentos.
+   ===================================================================== */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Marca (azul índigo) */
+  --color-brand-50: #eef0ff;
+  --color-brand-100: #e0e3ff;
+  --color-brand-200: #c6cbff;
+  --color-brand-300: #a2a8ff;
+  --color-brand-400: #7b80fb;
+  --color-brand-500: #5a5cf6;
+  --color-brand-600: #3a3df0;
+  --color-brand-700: #2f2fd0;
+  --color-brand-800: #2828a6;
+  --color-brand-900: #232683;
+
+  /* Acentos tornasol */
+  --color-iris-cyan: #22c3ee;
+  --color-iris-blue: #4f7cff;
+  --color-iris-violet: #8b5cf6;
+  --color-iris-lavender: #c9b8ff;
+
+  /* Superficies y texto */
+  --color-canvas: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f3f9;
+  --color-line: #e5e7f0;
+  --color-line-strong: #d3d7e3;
+  --color-ink: #11142a;
+  --color-ink-soft: #3d4259;
+  --color-ink-muted: #5f6580; /* contraste ≥ 4.5:1 sobre blanco */
+
+  /* Estados (siempre acompañados de icono o texto) */
+  --color-success-50: #e9f8ef;
+  --color-success-700: #146c36;
+  --color-warning-50: #fff5d9;
+  --color-warning-700: #855400;
+  --color-danger-50: #fdeded;
+  --color-danger-600: #d92d20;
+  --color-danger-700: #b42318;
+  --color-info-50: #eeedff;
+  --color-info-700: #3b32b8;
+
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+
+  --shadow-card: 0 1px 2px rgb(17 20 42 / 0.04), 0 4px 16px -6px rgb(17 20 42 / 0.06);
+  --shadow-pop: 0 12px 40px -12px rgb(17 20 42 / 0.25);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  /* Foco visible y consistente para navegación con teclado */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  dialog::backdrop {
+    background: rgb(17 20 42 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility bg-iris {
+  background-image: linear-gradient(120deg, var(--color-iris-cyan), var(--color-brand-600) 45%, var(--color-iris-violet) 80%, var(--color-iris-lavender));
+}
+
+@utility text-iris {
+  background-image: linear-gradient(120deg, var(--color-brand-600), var(--color-iris-violet));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+
+/* Scrollbars globales: track transparente y una sola barra redondeada.
+   Firefox usa el color sólido de respaldo; Chromium/Safari usan el degradado. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(139 92 246 / 0.25) transparent;
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    * {
+      /* Evita que las propiedades estándar oculten el degradado en Chromium. */
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+    *::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    *::-webkit-scrollbar-track,
+    *::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    *::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    *::-webkit-scrollbar-thumb {
+      min-height: 32px;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      background: linear-gradient(160deg, rgb(91 76 154 / 0.20), rgb(139 92 246 / 0.24), rgb(79 124 255 / 0.18));
+      background-clip: padding-box;
+    }
+    *::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(160deg, #5b4c9a, #8b5cf6 48%, #4f7cff 80%, #c9b8ff);
+      background-clip: padding-box;
+    }
+    *::-webkit-scrollbar-thumb:active {
+      background: linear-gradient(160deg, #5b4c9a, #7c3aed, #4f7cff);
+      background-clip: padding-box;
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    *:hover {
+      scrollbar-color: #8b5cf6 transparent;
+    }
+  }
+
+  @media (hover: none) {
+    * { scrollbar-color: rgb(139 92 246 / 0.45) transparent; }
+    @supports selector(::-webkit-scrollbar) {
+      * { scrollbar-color: auto; }
+      *::-webkit-scrollbar-thumb {
+        background: linear-gradient(160deg, rgb(91 76 154 / 0.45), rgb(139 92 246 / 0.50), rgb(79 124 255 / 0.40));
+        background-clip: padding-box;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    * { scrollbar-color: auto; }
+    *::-webkit-scrollbar-thumb {
+      background: CanvasText;
+      background-clip: padding-box;
+    }
+  }
+}
