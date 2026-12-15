@@ -123,6 +123,13 @@ formsRouter.patch('/:formId/status', async (req, res) => {
   res.status(204).end();
 });
 
+/** Eliminar: solo formularios que nunca se publicaron y sin respuestas (los publicados se archivan). */
+formsRouter.delete('/:formId', async (req, res) => {
+  const formId = parseBody(uuidSchema, req.params.formId);
+  await svc(req, 'svc_delete_form', { p_company_id: req.company!.company.id, p_form_id: formId });
+  res.status(204).end();
+});
+
 formsRouter.post('/:formId/duplicate', async (req, res) => {
   const formId = parseBody(uuidSchema, req.params.formId);
   const input = parseBody(saveFormDraftSchema.pick({ code: true, name: true }), req.body);

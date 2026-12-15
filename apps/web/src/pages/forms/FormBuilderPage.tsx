@@ -105,7 +105,7 @@ export function FormBuilderPage() {
   const [undo, setUndo] = useState<{ schema: FormSchema; selected: { s: number; f: number } | null } | null>(null);
   const [selected, setSelected] = useState<{ s: number; f: number } | null>(null);
   const [addType, setAddType] = useState<FieldType>('text');
-  const [confirm, setConfirm] = useState<'publish' | 'archive' | null>(null);
+  const [confirm, setConfirm] = useState<'publish' | 'archive' | 'delete' | null>(null);
   const [duplicating, setDuplicating] = useState(false);
   const [previewData, setPreviewData] = useState<RecordData>({});
   const [previewErrors, setPreviewErrors] = useState<Record<string, string>>({});
@@ -180,6 +180,19 @@ export function FormBuilderPage() {
       setConfirm(null);
       qc.invalidateQueries({ queryKey: formKey });
       qc.invalidateQueries({ queryKey: formsKey });
+    },
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+
+  const removeForm = useMutation({
+    mutationFn: () => api(`/forms/${formId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success('Formulario eliminado');
+      setConfirm(null);
+      setDirty(false);
+      qc.invalidateQueries({ queryKey: formsKey });
+      // Después de que se aplique setDirty(false), para que no salte el aviso de cambios sin guardar.
+      setTimeout(() => navigate('/formularios', { replace: true }), 0);
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -295,6 +308,7 @@ export function FormBuilderPage() {
           <Button variant="ghost" size="sm" onClick={() => setDuplicating(true)} icon={<Copy aria-hidden className="size-4" />}>Duplicar</Button>
           {f.status === 'published' && <Button variant="ghost" size="sm" onClick={() => setConfirm('archive')} icon={<Archive aria-hidden className="size-4" />}>Archivar</Button>}
           {f.status === 'archived' && <Button variant="ghost" size="sm" onClick={() => setStatus.mutate('published')} loading={setStatus.isPending} icon={<RotateCcw aria-hidden className="size-4" />}>Reactivar</Button>}
+          {f.status === 'draft' && !f.currentVersion && <Button variant="ghost" size="sm" onClick={() => setConfirm('delete')} icon={<Trash2 aria-hidden className="size-4 text-danger-600" />}>Eliminar</Button>}
         </div>
       </div>
 
@@ -531,6 +545,16 @@ export function FormBuilderPage() {
         title="Archivar formulario"
         description="Ya no se podrán capturar respuestas nuevas. Las respuestas existentes siguen consultables y puedes reactivarlo después."
         confirmLabel="Archivar"
+        tone="danger"
+      />
+      <ConfirmDialog
+        open={confirm === 'delete'}
+        onClose={() => setConfirm(null)}
+        onConfirm={() => removeForm.mutate()}
+        loading={removeForm.isPending}
+        title="Eliminar formulario"
+        description="Se borra el formulario en borrador y su diseño. No se puede deshacer. Solo es posible porque nunca se publicó ni tiene respuestas; los publicados se archivan."
+        confirmLabel="Eliminar"
         tone="danger"
       />
       <ConfirmDialog

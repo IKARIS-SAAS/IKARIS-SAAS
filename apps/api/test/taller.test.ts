@@ -256,6 +256,16 @@ describe('Rutas de taller', () => {
     expect(args.p_payload.laborDescription).toBe('SE REALIZÓ SERVICIO DE LIMPIEZA AL RADIADOR');
   });
 
+  it('eliminar formulario llama a svc_delete_form como el usuario del token', async () => {
+    rpcMock.mockResolvedValueOnce(ctx({ 'forms.delete': 'company' }));
+    svcMock.mockResolvedValueOnce({ data: null, error: null });
+    const res = await auth(request(app).delete(`/api/v1/forms/${FORM}`));
+    expect(res.status).toBe(204);
+    const [fn, args] = svcMock.mock.calls[0]!;
+    expect(fn).toBe('svc_delete_form');
+    expect(args).toMatchObject({ p_actor: 'user-1', p_form_id: FORM });
+  });
+
   it('el seguimiento solo acepta campos de seguimiento y recalcula el total de gastos', async () => {
     rpcMock.mockResolvedValueOnce(ctx({})).mockResolvedValueOnce({ data: { hiddenKeys: [] }, error: null });
     svcMock.mockResolvedValueOnce({ data: { id: RECORD, formId: FORM, schema: template, status: 'in_review', version: 2, ownerUserId: 'user-1', data: { unidad: UNIT, km_actual: 1, fecha_reporte: '2026-12-10', tipo_reporte: ['fallo'] } }, error: null });

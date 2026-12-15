@@ -301,4 +301,19 @@ select tests.eq(public.get_record(:'a', :'rep1') -> 'form' ->> 'kind', 'maintena
 reset role;
 rollback;
 
+-- Eliminar formulario: solo borradores nunca publicados y sin respuestas
+begin;
+select tests.as_service();
+select public.svc_create_maintenance_form('00000000-0000-0000-0000-0000000000a1', :'a', 'BORRAR', 'Para borrar', null, :'dep_taller', :'plantilla'::jsonb) as borrar_id \gset
+select tests.as_service();
+select tests.throws(format('select public.svc_delete_form(%L, %L, %L)', '00000000-0000-0000-0000-000000000071', :'a', :'borrar_id'), 'forbidden', 'Sin forms.delete no se elimina');
+select tests.as_service();
+select tests.throws(format('select public.svc_delete_form(%L, %L, %L)', '00000000-0000-0000-0000-0000000000a1', :'a', :'form_id'), 'invalid', 'Un formulario publicado no se elimina (se archiva)');
+select tests.as_service();
+select tests.throws(format('select public.svc_delete_form(%L, %L, %L)', '00000000-0000-0000-0000-0000000000a1', :'b', :'borrar_id'), 'forbidden', 'Otra empresa no elimina el formulario');
+select tests.as_service();
+select public.svc_delete_form('00000000-0000-0000-0000-0000000000a1', :'a', :'borrar_id');
+select tests.eq((select count(*) from public.forms where id = :'borrar_id')::int, 0, 'El borrador sin respuestas se elimina');
+rollback;
+
 \echo 'Todas las pruebas de taller pasaron'

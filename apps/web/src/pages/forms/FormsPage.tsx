@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
-import { ClipboardList, FilePlus2, Plus, Search, Wrench } from 'lucide-react';
+import { ClipboardList, FilePlus2, Plus, Search } from 'lucide-react';
 import type { DepartmentRow, FormListItem } from '@ikaris/shared';
 import { EmptyState, ErrorState, LoadingState } from '../../components/states/States.tsx';
 import { Button } from '../../components/ui/Button.tsx';
@@ -12,7 +12,6 @@ import { Card } from '../../components/ui/Card.tsx';
 import { Dialog } from '../../components/ui/Dialog.tsx';
 import { Field, Input, Select } from '../../components/ui/Field.tsx';
 import { FormCard } from './FormCard.tsx';
-import { CreateMaintenanceFormDialog } from '../maintenance/CreateMaintenanceFormDialog.tsx';
 import { PageHeader } from '../../components/ui/PageHeader.tsx';
 import { Textarea } from '../../components/ui/Textarea.tsx';
 import { useToast } from '../../components/ui/Toast.tsx';
@@ -26,14 +25,14 @@ const createSchema = z.object({
   category: z.string().trim().max(60).optional(),
   description: z.string().trim().max(500).optional(),
   departmentId: z.union([z.uuid(), z.literal('')]).optional(),
-});
+  template: z.enum(['blank', 'taller']),
+}).refine((v) => v.template !== 'taller' || Boolean(v.departmentId), { path: ['departmentId'], message: 'El reporte de taller necesita su departamento (Taller o Mantenimiento)' });
 type CreateInput = z.infer<typeof createSchema>;
 
 export function FormsPage() {
   const canCreate = usePermission('forms.create');
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
-  const [creatingTaller, setCreatingTaller] = useState(false);
   const forms = useQuery({ queryKey: useCompanyKey('forms'), queryFn: () => api<FormListItem[]>('/forms') });
 
   const q = search.trim().toLowerCase();
@@ -45,12 +44,7 @@ export function FormsPage() {
         eyebrow="Operación"
         title="Formularios"
         description="Captura solicitudes, consulta respuestas y configura quién puede aprobar."
-        actions={canCreate && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setCreatingTaller(true)} icon={<Wrench aria-hidden className="size-4" />}>Reporte de taller</Button>
-            <Button onClick={() => setCreating(true)} icon={<Plus aria-hidden className="size-4" />}>Nuevo formulario</Button>
-          </div>
-        )}
+        actions={canCreate && <Button onClick={() => setCreating(true)} icon={<Plus aria-hidden className="size-4" />}>Nuevo formulario</Button>}
       />
       <div className="relative mb-4 max-w-md">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
@@ -80,7 +74,6 @@ export function FormsPage() {
         </ul>
       )}
       <CreateFormDialog open={creating} onClose={() => setCreating(false)} />
-      <CreateMaintenanceFormDialog open={creatingTaller} onClose={() => setCreatingTaller(false)} />
     </>
   );
 }
@@ -91,10 +84,14 @@ function CreateFormDialog({ open, onClose }: { open: boolean; onClose: () => voi
   const toast = useToast();
   const formsKey = useCompanyKey('forms');
   const departments = useQuery({ queryKey: useCompanyKey('form-theme-departments'), queryFn: () => api<DepartmentRow[]>('/forms/theme/departments'), enabled: open });
-  const { register, handleSubmit, formState, setError, reset, setValue, getValues } = useForm<CreateInput>({ resolver: zodResolver(createSchema) });
+  const { register, handleSubmit, formState, setError, reset, setValue, getValues, watch } = useForm<CreateInput>({ resolver: zodResolver(createSchema), defaultValues: { template: 'blank' } });
+  const template = watch('template');
   const create = useMutation({
     mutationFn: (v: CreateInput) =>
-      api<{ id: string }>('/forms', {
+      v.template === 'taller'
+        // Mismo formulario de siempre, pero arranca con los campos del reporte de fallas.
+        ? api<{ id: string }>('/maintenance/forms', { method: 'POST', body: { name: v.name, code: v.code, departmentId: v.departmentId, description: v.description || null } })
+        : api<{ id: string }>('/forms', {
         method: 'POST',
         body: { ...v, departmentId: v.departmentId || null, category: v.category || null, description: v.description || null, schema: { sections: [{ id: 'sec_1', title: 'Datos generales', fields: [] }] }, workflow: { steps: [] } },
       }),
@@ -124,6 +121,14 @@ function CreateFormDialog({ open, onClose }: { open: boolean; onClose: () => voi
       }
     >
       <form id="create-form" className="space-y-4" onSubmit={handleSubmit((v) => create.mutate(v))} noValidate>
+        <Field label="Empezar con" hint="La plantilla de taller trae unidad, tipo de reporte, seguimiento, gastos, accidente y conformidad. Después lo ajustas en el diseñador como cualquier formulario.">
+          {(p) => (
+            <Select {...p} {...register('template')}>
+              <option value="blank">Formulario en blanco</option>
+              <option value="taller">Plantilla: Reporte de fallas, mantenimiento y reparaciones</option>
+            </Select>
+          )}
+        </Field>
         <Field label="Nombre" required error={formState.errors.name?.message}>
           {(p) => (
             <Input
@@ -143,7 +148,7 @@ function CreateFormDialog({ open, onClose }: { open: boolean; onClose: () => voi
         <Field label="Clave" required hint="Identificador corto. Se usa en exportaciones." error={formState.errors.code?.message}>
           {(p) => <Input {...p} {...register('code')} placeholder="GASTOS" className="uppercase" />}
         </Field>
-        <Field label="Departamento principal" hint="Define el icono y color del formulario. Los permisos se configuran en Accesos." error={formState.errors.departmentId?.message}>
+        <Field label="Departamento principal" required={template === 'taller'} hint="Define el icono y color del formulario. Los permisos se configuran en Accesos." error={formState.errors.departmentId?.message}>
           {({ id, describedBy }) => <Select id={id} aria-describedby={describedBy} disabled={departments.isLoading || Boolean(departments.error)} {...register('departmentId')}><option value="">Sin departamento</option>{departments.data?.filter((d) => d.isActive).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>}
         </Field>
         {departments.error && <p role="alert" className="text-sm text-danger-700">{errorMessage(departments.error)} <button type="button" className="underline" onClick={() => void departments.refetch()}>Reintentar</button></p>}
